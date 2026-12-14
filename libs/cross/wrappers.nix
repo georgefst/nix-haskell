@@ -55,6 +55,13 @@ in lib.optional ((targetPrefix != null) && (targetPrefix != ""))
         }
         export NIX_LDFLAGS="$(_filter_ldflags "''${NIX_LDFLAGS_UNFILTERED:-$NIX_LDFLAGS}")"
         export NIX_LDFLAGS_FOR_TARGET="$(_filter_ldflags "''${NIX_LDFLAGS_FOR_TARGET_UNFILTERED:-$NIX_LDFLAGS_FOR_TARGET}")"
+        # A shell built with exactDeps sets CABAL_CONFIG to the native GHC's
+        # config, whose package db holds native packages. The cross GHC would
+        # then read native interface files ("magic number mismatch"), so point
+        # it at the cross env's own config, when it has one.
+        if [[ -n "''${CABAL_CONFIG:-}" && -e ${ghc}/configFiles/cabal.config ]]; then
+          export CABAL_CONFIG=${ghc}/configFiles/cabal.config
+        fi
         PATH="${ghcWrapper}/bin:$PATH" exec "$@"
       ''
     )
