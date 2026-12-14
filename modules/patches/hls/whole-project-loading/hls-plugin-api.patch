@@ -1,0 +1,30 @@
+--- a/src/Ide/Plugin/Config.hs
++++ b/src/Ide/Plugin/Config.hs
+@@ -49,11 +49,11 @@
+     <*> o .:? "linkDocTo"                               .!= linkDocTo defValue
+     <*> A.explicitParseFieldMaybe (parsePlugins idePlugins) o "plugin" .!= plugins defValue
+     where
+-      loadingPref o =
+-            -- We can support "componentsLoading" and the legacy "sessionLoading" option.
+-            (o .:? "componentsLoading" .!= componentsLoading defValue)
+-        <|> (o .:? "sessionLoading"    .!= LegacySessionLoadingPreferenceConfig (componentsLoading defValue)
+-             <&> getLegacySessionLoadingPreferenceConfig)
++      -- Patched by nix-haskell: always use the default (whole-project loading),
++      -- ignoring the client. Clients such as vscode-haskell send their own
++      -- declared default for "componentsLoading", so a changed default alone
++      -- would not reach them.
++      loadingPref _ = pure (componentsLoading defValue)
+ 
+ -- | Parse the 'PluginConfig'.
+ --   Since we need to fall back to default values if we do not find one in the input,
+--- a/src/Ide/Types.hs
++++ b/src/Ide/Types.hs
+@@ -211,7 +211,7 @@
+     -- , cabalFormattingProvider     = "cabal-fmt"
+     -- this string value needs to kept in sync with the value provided in HlsPlugins
+     , maxCompletions              = 40
+-    , componentsLoading           = PreferMultiComponentLoading
++    , componentsLoading           = PreferMultiWholeProjectLoading
+     , linkSourceTo                = LinkToHackage
+     , linkDocTo                   = LinkToHackage
+     , plugins                     = mempty
